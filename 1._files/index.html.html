@@ -1,0 +1,1516 @@
+<!DOCTYPE html>
+<!-- saved from url=(0012)about:srcdoc -->
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+				
+				<meta name="viewport" content="width=device-width, initial-scale=1.0">
+				<style>
+					body {
+						background-color: white; /* Ensure the iframe has a white background */
+					}
+				</style>
+				<script>
+					var Z_CDN_WHITELIST = [
+						'cdn.jsdelivr.net',
+						'cdnjs.cloudflare.com',
+						'cdn.tailwindcss.com',
+						'unpkg.com',
+						'fonts.googleapis.com',
+						'd3js.org',
+						'cdn.babylonjs.com',
+						'html2canvas.hertzen.com',
+						'code.jquery.com',
+						'cdn.datatables.net',
+						'kit.fontawesome.com',
+						'code.createjs.com',
+						'cdn.plot.ly',
+						'fonts.gstatic.com',
+						'www.rgraph.net',
+						'api.mapbox.com',
+						'polyfill.io',
+						'cdn.quilljs.com',
+						'picsum.photos',
+						'esm.sh'
+					];
+
+					function z_isUrlInWhitelist(url) {
+						if (!url || typeof url !== 'string') {
+							return false;
+						}
+						try {
+							const urlObj = new URL(url);
+							const hostname = urlObj.hostname;
+							return Z_CDN_WHITELIST.some(domain => hostname === domain);
+						} catch (e) {
+							return false;
+						}
+					}
+
+						function z_proxyCdnUrl(url) {
+						if (!url || !url.startsWith('http')) {
+							return url;
+						}
+							if (!z_isUrlInWhitelist(url)) {
+							return url;
+						}
+						if (!url.startsWith('https://artifacts-cdn.chatglm.site/')) {
+							return 'https://artifacts-cdn.chatglm.site/' + url;
+						}
+						return url;
+					}
+					
+					// 增强版外部链接拦截 - 适合放在模板字符串中
+					document.addEventListener('click', function (ev) {
+						try {
+							const anchor = ev.target?.closest?.('a[href]') || null;
+							if (!anchor) return;
+
+							let href = anchor.getAttribute('href')?.trim() || '';
+							if (!href) return;
+
+							if (href.startsWith('javascript:')) return;
+
+							// 新需求：href="#" 的链接完全阻止跳转和任何行为
+							if (href === '#') {
+								ev.preventDefault();
+								return;
+							}
+
+							// 处理其他内部锚点（如 #about、#contact 等）
+							if (href.startsWith('#')) {
+								const rawId = href.slice(1);
+								if (!rawId) return;
+
+								const id = decodeURIComponent(rawId);
+								const target = 
+									document.getElementById(id) ||
+									document.querySelector('a[name="' + id.replace(/"/g, '\"') + '"]') ||
+									document.querySelector('[name="' + id.replace(/"/g, '\"') + '"]');
+
+								if (target && target.scrollIntoView) {
+									ev.preventDefault();
+									try {
+										history.pushState(null, '', href);
+									} catch (e) {}
+									target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+								}
+								return;
+							}
+
+							// 处理外部链接
+							let url;
+							try {
+								url = new URL(href, window.location.href);
+							} catch (e) {
+								return;
+							}
+
+							if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+
+							const isExternal = url.hostname !== window.location.hostname;
+
+							if (isExternal || anchor.getAttribute('target') === '_blank') {
+								ev.preventDefault();
+								window.open(url.toString(), '_blank', 'noopener,noreferrer');
+							}
+
+						} catch (e) {
+							// 出错时不阻止默认行为
+						}
+					}, true);
+
+					// 1. 暴力清除函数：从 DOM 层面抹除 onclick 属性
+					var Z_removeInlineOnclick = function () {
+						// 专门锁定 href="#" 且带有 onclick 的 a 标签
+						const targetedLinks = document.querySelectorAll('a[href="#"][onclick]');
+						for (let i = 0; i < targetedLinks.length; i++) {
+							targetedLinks[i].removeAttribute('onclick');
+							targetedLinks[i].onclick = null; // 确保 JS 层的赋值也被清理
+						}
+					};
+					// 3. 动态监测：防止页面通过异步加载重新生成带 onclick 的元素
+					var z_observer = new MutationObserver(function () {
+						Z_removeInlineOnclick();
+					});
+
+					z_observer.observe(document.documentElement, {
+						childList: true,
+						subtree: true,
+						attributes: true,
+						attributeFilter: ['onclick']
+					});
+
+					// 4. 初始化执行一次
+					Z_removeInlineOnclick();
+
+					const Z_rawCreateElement = document.createElement;
+
+					document.createElement = function (tagName, ...args) {
+						const el = Z_rawCreateElement.call(this, tagName, ...args);
+
+						if (tagName.toLowerCase() === 'script') {
+							const rawSetAttribute = el.setAttribute;
+							const rawGetAttribute = el.getAttribute;
+							let srcValue = '';
+							
+							el.setAttribute = function (name, value) {
+								if (name === 'src' && typeof value === 'string') {
+									value = z_proxyCdnUrl(value);
+									srcValue = value;
+								}
+								return rawSetAttribute.call(this, name, value);
+							};
+
+							Object.defineProperty(el, 'src', {
+								get: function() {
+									return srcValue || rawGetAttribute.call(this, 'src') || '';
+								},
+								set: function(value) {
+									if (typeof value === 'string') {
+										srcValue = z_proxyCdnUrl(value);
+										rawSetAttribute.call(this, 'src', srcValue);
+									} else {
+										srcValue = value;
+									}
+								},
+								configurable: true,
+								enumerable: true
+							});
+						}
+
+						if (tagName.toLowerCase() === 'link') {
+							const rawSetAttribute = el.setAttribute;
+							const rawGetAttribute = el.getAttribute;
+							let hrefValue = '';
+							
+							el.setAttribute = function (name, value) {
+								if (name === 'href' && typeof value === 'string') {
+									value = z_proxyCdnUrl(value);
+									hrefValue = value;
+								}
+								return rawSetAttribute.call(this, name, value);
+							};
+
+							Object.defineProperty(el, 'href', {
+								get: function() {
+									return hrefValue || rawGetAttribute.call(this, 'href') || '';
+								},
+								set: function(value) {
+									if (typeof value === 'string') {
+										hrefValue = z_proxyCdnUrl(value);
+										rawSetAttribute.call(this, 'href', hrefValue);
+									} else {
+										hrefValue = value;
+									}
+								},
+								configurable: true,
+								enumerable: true
+							});
+						}
+
+						return el;
+					};
+
+					const Z_OriginalXMLHttpRequest = window.XMLHttpRequest;
+					window.XMLHttpRequest = function (...args) {
+						const xhr = new Z_OriginalXMLHttpRequest(...args);
+						const rawOpen = xhr.open;
+
+						xhr.open = function (method, url, ...rest) {
+							if (typeof url === 'string') {
+								const methodUpper = (method || '').toUpperCase();
+								if (methodUpper === 'GET' && z_isUrlInWhitelist(url)) {
+									url = z_proxyCdnUrl(url);
+								}
+							}
+							return rawOpen.call(this, method, url, ...rest);
+						};
+
+						return xhr;
+					};
+
+					window.XMLHttpRequest.prototype = Z_OriginalXMLHttpRequest.prototype;
+					Object.setPrototypeOf(window.XMLHttpRequest, Z_OriginalXMLHttpRequest);
+
+					const z_originalFetch = window.fetch;
+					window.fetch = async function (...args) {
+						if (args.length > 0) {
+							let url = '';
+							let method = 'GET';
+							
+							if (typeof args[0] === 'string') {
+								url = args[0];
+								if (args[1] && args[1].method) {
+									method = args[1].method.toUpperCase();
+								}
+								if (method === 'GET' && z_isUrlInWhitelist(url)) {
+									args[0] = z_proxyCdnUrl(url);
+								}
+							} else if (args[0] instanceof Request) {
+								const originalUrl = args[0].url;
+								method = (args[0].method || 'GET').toUpperCase();
+								if (method === 'GET' && z_isUrlInWhitelist(originalUrl)) {
+									const proxiedUrl = z_proxyCdnUrl(originalUrl);
+									if (proxiedUrl !== originalUrl) {
+										args[0] = new Request(proxiedUrl, args[0]);
+									}
+								}
+							}
+						}
+						return z_originalFetch.apply(this, args);
+					};
+				</script>
+			</head>
+			<body>
+				
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CreativosART Entregas</title>
+    <link href="https://artifacts-cdn.chatglm.site/https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=DM+Sans:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://artifacts-cdn.chatglm.site/https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        :root {
+            --bg: #0f0f0f;
+            --bg2: #1a1a1a;
+            --card: #222222;
+            --card-hover: #2a2a2a;
+            --border: #333333;
+            --fg: #f0ece4;
+            --fg-muted: #8a8680;
+            --accent: #e8613c;
+            --accent-glow: rgba(232, 97, 60, 0.25);
+            --accent2: #f4a83d;
+            --success: #3dd68c;
+            --success-bg: rgba(61, 214, 140, 0.1);
+            --danger: #e84057;
+            --danger-bg: rgba(232, 64, 87, 0.1);
+            --pending: #f4a83d;
+            --pending-bg: rgba(244, 168, 61, 0.1);
+            --radius: 14px;
+            --radius-sm: 8px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--fg);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .bg-scene {
+            position: fixed; inset: 0; z-index: 0;
+            pointer-events: none; overflow: hidden;
+        }
+
+        .bg-blob {
+            position: absolute; border-radius: 50%;
+            filter: blur(120px);
+            animation: blobFloat 12s ease-in-out infinite alternate;
+        }
+
+        .bg-blob:nth-child(1) {
+            width: 500px; height: 500px;
+            background: rgba(232, 97, 60, 0.08);
+            top: -10%; left: -10%;
+        }
+
+        .bg-blob:nth-child(2) {
+            width: 400px; height: 400px;
+            background: rgba(244, 168, 61, 0.06);
+            bottom: -10%; right: -10%;
+            animation-delay: -4s; animation-duration: 15s;
+        }
+
+        .bg-blob:nth-child(3) {
+            width: 300px; height: 300px;
+            background: rgba(61, 214, 140, 0.04);
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            animation-delay: -8s; animation-duration: 18s;
+        }
+
+        @keyframes blobFloat {
+            0% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(40px, -30px) scale(1.1); }
+            66% { transform: translate(-20px, 20px) scale(0.95); }
+            100% { transform: translate(30px, 10px) scale(1.05); }
+        }
+
+        .bg-grid {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+            background-size: 60px 60px;
+        }
+
+        .app-container {
+            position: relative; z-index: 1;
+            max-width: 1100px; margin: 0 auto;
+            padding: 20px 16px 60px;
+        }
+
+        header {
+            display: flex; align-items: center;
+            justify-content: space-between;
+            padding: 20px 0 30px;
+            flex-wrap: wrap; gap: 16px;
+        }
+
+        .logo { display: flex; align-items: center; gap: 14px; }
+
+        .logo-img {
+            width: 62px; height: 62px;
+            border-radius: 14px; object-fit: cover;
+            box-shadow: 0 4px 20px var(--accent-glow);
+            animation: logoPulse 3s ease-in-out infinite;
+            background: #fff; padding: 4px;
+        }
+
+        @keyframes logoPulse {
+            0%, 100% { box-shadow: 0 4px 20px var(--accent-glow); }
+            50% { box-shadow: 0 4px 35px rgba(232, 97, 60, 0.4); }
+        }
+
+        .logo-text h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 24px; font-weight: 700;
+            letter-spacing: -0.5px; line-height: 1.2;
+        }
+
+        .logo-text h1 .art { color: var(--accent); }
+
+        .logo-text h1 .entregas {
+            display: block; font-size: 14px;
+            font-weight: 400; color: var(--fg-muted);
+            letter-spacing: 0.5px;
+        }
+
+        .header-actions { display: flex; gap: 10px; }
+
+        .btn {
+            padding: 10px 18px; border-radius: var(--radius-sm);
+            border: none; font-family: 'DM Sans', sans-serif;
+            font-size: 14px; font-weight: 600; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 8px;
+            transition: all 0.25s ease;
+            position: relative; overflow: hidden;
+        }
+
+        .btn::after {
+            content: ''; position: absolute; inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+            opacity: 0; transition: opacity 0.25s;
+        }
+
+        .btn:hover::after { opacity: 1; }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), #d4522f);
+            color: #fff; box-shadow: 0 4px 16px var(--accent-glow);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 24px rgba(232, 97, 60, 0.4);
+        }
+
+        .btn-ghost {
+            background: var(--card); color: var(--fg);
+            border: 1px solid var(--border);
+        }
+
+        .btn-ghost:hover { background: var(--card-hover); border-color: var(--fg-muted); }
+
+        .btn-danger {
+            background: var(--danger-bg); color: var(--danger);
+            border: 1px solid rgba(232, 64, 87, 0.2);
+        }
+
+        .btn-danger:hover { background: rgba(232, 64, 87, 0.2); }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px; margin-bottom: 28px;
+        }
+
+        @media (max-width: 700px) {
+            .stats-grid { grid-template-columns: 1fr 1fr; }
+        }
+
+        .stat-card {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: var(--radius); padding: 20px;
+            position: relative; overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover { border-color: var(--fg-muted); transform: translateY(-2px); }
+
+        .stat-card::before {
+            content: ''; position: absolute;
+            top: 0; left: 0; right: 0; height: 3px;
+        }
+
+        .stat-card:nth-child(1)::before { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+        .stat-card:nth-child(2)::before { background: linear-gradient(90deg, var(--pending), #f7c948); }
+        .stat-card:nth-child(3)::before { background: linear-gradient(90deg, var(--success), #2db87a); }
+        .stat-card:nth-child(4)::before { background: linear-gradient(90deg, var(--danger), #c7344a); }
+
+        .stat-icon {
+            width: 40px; height: 40px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 16px; margin-bottom: 14px;
+        }
+
+        .stat-card:nth-child(1) .stat-icon { background: rgba(232, 97, 60, 0.12); color: var(--accent); }
+        .stat-card:nth-child(2) .stat-icon { background: var(--pending-bg); color: var(--pending); }
+        .stat-card:nth-child(3) .stat-icon { background: var(--success-bg); color: var(--success); }
+        .stat-card:nth-child(4) .stat-icon { background: var(--danger-bg); color: var(--danger); }
+
+        .stat-label {
+            font-size: 12px; color: var(--fg-muted);
+            text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px;
+        }
+
+        .stat-value {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 28px; font-weight: 700;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 20px; align-items: start;
+        }
+
+        @media (max-width: 820px) {
+            .main-grid { grid-template-columns: 1fr; }
+        }
+
+        .form-panel {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: var(--radius); padding: 24px;
+            position: sticky; top: 20px;
+        }
+
+        .form-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 18px; font-weight: 600; margin-bottom: 20px;
+            display: flex; align-items: center; gap: 10px;
+        }
+
+        .form-title i { color: var(--accent); }
+
+        .form-group { margin-bottom: 16px; }
+
+        .form-group label {
+            display: block; font-size: 13px; font-weight: 500;
+            color: var(--fg-muted); margin-bottom: 6px;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%; padding: 11px 14px;
+            background: var(--bg2); border: 1px solid var(--border);
+            border-radius: var(--radius-sm); color: var(--fg);
+            font-family: 'DM Sans', sans-serif; font-size: 14px;
+            transition: all 0.25s ease; outline: none;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .form-group input::placeholder { color: #555; }
+        .form-group textarea { resize: vertical; min-height: 60px; }
+
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .form-actions { display: flex; gap: 10px; margin-top: 20px; }
+        .form-actions .btn { flex: 1; justify-content: center; padding: 12px; }
+
+        .list-panel {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: var(--radius); overflow: hidden;
+        }
+
+        .list-header {
+            padding: 20px 24px; border-bottom: 1px solid var(--border);
+            display: flex; align-items: center;
+            justify-content: space-between; flex-wrap: wrap; gap: 12px;
+        }
+
+        .list-header-left {
+            display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+        }
+
+        .list-header h2 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 18px; font-weight: 600;
+            display: flex; align-items: center; gap: 10px;
+        }
+
+        .list-header h2 .count-badge {
+            background: var(--accent); color: #fff;
+            font-size: 11px; padding: 2px 8px;
+            border-radius: 20px; font-weight: 600;
+        }
+
+        .list-hint {
+            font-size: 11px; color: var(--fg-muted);
+            display: flex; align-items: center; gap: 5px;
+        }
+
+        .list-hint i { color: var(--accent); font-size: 12px; }
+
+        .list-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+
+        .filter-btn {
+            padding: 6px 14px; border-radius: 20px;
+            border: 1px solid var(--border); background: transparent;
+            color: var(--fg-muted); font-family: 'DM Sans', sans-serif;
+            font-size: 12px; font-weight: 500; cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .filter-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+        .filter-btn:hover:not(.active) { border-color: var(--fg-muted); color: var(--fg); }
+
+        .search-bar { padding: 0 24px 16px; }
+        .search-input-wrap { position: relative; }
+
+        .search-input-wrap i {
+            position: absolute; left: 12px; top: 50%;
+            transform: translateY(-50%); color: var(--fg-muted); font-size: 14px;
+        }
+
+        .search-input-wrap input {
+            width: 100%; padding: 10px 14px 10px 38px;
+            background: var(--bg2); border: 1px solid var(--border);
+            border-radius: var(--radius-sm); color: var(--fg);
+            font-family: 'DM Sans', sans-serif; font-size: 13px;
+            outline: none; transition: all 0.25s;
+        }
+
+        .search-input-wrap input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .domicilios-list {
+            max-height: 560px; overflow-y: auto;
+            scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+        }
+
+        .domicilios-list::-webkit-scrollbar { width: 6px; }
+        .domicilios-list::-webkit-scrollbar-track { background: transparent; }
+        .domicilios-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+        .domi-item {
+            padding: 14px 24px 14px 8px;
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: flex-start; gap: 0;
+            transition: background 0.15s, box-shadow 0.15s;
+            position: relative;
+        }
+
+        .domi-item:last-child { border-bottom: none; }
+        .domi-item:hover { background: var(--card-hover); }
+        .domi-item.dragging { opacity: 0.35; background: var(--bg2); }
+        .domi-item.drag-over-top { box-shadow: inset 0 3px 0 0 var(--accent); }
+        .domi-item.drag-over-bottom { box-shadow: inset 0 -3px 0 0 var(--accent); }
+
+        .domi-drag-handle {
+            width: 36px; min-width: 36px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: grab; color: #3a3a3a; font-size: 14px;
+            padding-top: 2px; transition: color 0.2s;
+            touch-action: none; z-index: 2;
+        }
+
+        .domi-drag-handle:hover { color: var(--fg-muted); }
+        .domi-drag-handle:active { cursor: grabbing; }
+
+        .domi-status-dot {
+            width: 10px; height: 10px; border-radius: 50%;
+            margin-top: 7px; flex-shrink: 0;
+            animation: dotPulse 2s ease-in-out infinite;
+        }
+
+        .domi-status-dot.pendiente { background: var(--pending); box-shadow: 0 0 8px rgba(244, 168, 61, 0.5); }
+        .domi-status-dot.entregado { background: var(--success); box-shadow: 0 0 8px rgba(61, 214, 140, 0.5); animation: none; }
+        .domi-status-dot.cancelado { background: var(--danger); box-shadow: 0 0 8px rgba(232, 64, 87, 0.5); animation: none; }
+
+        @keyframes dotPulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.8); }
+        }
+
+        .domi-info { flex: 1; min-width: 0; }
+
+        .domi-name {
+            font-weight: 600; font-size: 15px; margin-bottom: 4px;
+            display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+        }
+
+        .domi-name .status-tag {
+            font-size: 10px; padding: 2px 8px; border-radius: 20px;
+            font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;
+        }
+
+        .status-tag.pendiente { background: var(--pending-bg); color: var(--pending); }
+        .status-tag.entregado { background: var(--success-bg); color: var(--success); }
+        .status-tag.cancelado { background: var(--danger-bg); color: var(--danger); }
+
+        .domi-details {
+            font-size: 13px; color: var(--fg-muted); line-height: 1.7;
+            display: flex; flex-wrap: wrap; gap: 4px 16px;
+        }
+
+        .domi-details span {
+            display: inline-flex; align-items: center; gap: 5px;
+        }
+
+        .domi-details i { font-size: 11px; opacity: 0.7; }
+
+        .link-phone, .link-maps {
+            cursor: pointer; transition: color 0.2s;
+            text-decoration: none; color: inherit;
+            border-bottom: 1px dashed transparent;
+            touch-action: manipulation;
+        }
+
+        .link-phone:hover { color: var(--success); border-bottom-color: var(--success); }
+        .link-maps:hover { color: var(--accent2); border-bottom-color: var(--accent2); }
+
+        .domi-notes {
+            margin-top: 6px; font-size: 12px; color: var(--fg-muted);
+            background: var(--bg2); padding: 6px 10px;
+            border-radius: 6px; border-left: 2px solid var(--accent);
+        }
+
+        .domi-right {
+            display: flex; flex-direction: column;
+            align-items: flex-end; gap: 8px; flex-shrink: 0;
+        }
+
+        .domi-price {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 20px; font-weight: 700; color: var(--accent2);
+        }
+
+        .domi-time { font-size: 11px; color: var(--fg-muted); }
+
+        .domi-actions { display: flex; gap: 4px; }
+
+        .domi-actions button {
+            width: 34px; height: 34px; border-radius: 6px;
+            border: 1px solid var(--border); background: transparent;
+            color: var(--fg-muted); cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 13px; transition: all 0.2s;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            position: relative; z-index: 5;
+        }
+
+        .domi-actions button:hover {
+            background: var(--bg2); color: var(--fg); border-color: var(--fg-muted);
+        }
+
+        .domi-actions button.act-del:hover {
+            background: var(--danger-bg); color: var(--danger); border-color: var(--danger);
+        }
+
+        .domi-actions button.act-del:active {
+            background: rgba(232, 64, 87, 0.35);
+        }
+
+        .empty-state { padding: 60px 24px; text-align: center; }
+        .empty-state i { font-size: 48px; color: var(--border); margin-bottom: 16px; }
+        .empty-state h3 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 18px; color: var(--fg-muted); margin-bottom: 8px;
+        }
+        .empty-state p { font-size: 13px; color: #555; }
+
+        .toast-container {
+            position: fixed; top: 20px; right: 20px;
+            z-index: 9999; display: flex; flex-direction: column; gap: 10px;
+        }
+
+        .toast {
+            padding: 14px 20px; background: var(--card);
+            border: 1px solid var(--border); border-radius: var(--radius-sm);
+            color: var(--fg); font-size: 14px;
+            display: flex; align-items: center; gap: 10px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+            animation: toastIn 0.4s ease; min-width: 280px;
+        }
+
+        .toast.out { animation: toastOut 0.3s ease forwards; }
+        .toast i { font-size: 16px; }
+        .toast.success i { color: var(--success); }
+        .toast.error i { color: var(--danger); }
+        .toast.info i { color: var(--accent2); }
+
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateX(40px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes toastOut {
+            to { opacity: 0; transform: translateX(40px); }
+        }
+
+        .modal-overlay {
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.6); backdrop-filter: blur(4px);
+            z-index: 8000; display: none;
+            align-items: center; justify-content: center;
+            animation: fadeIn 0.25s ease;
+        }
+
+        .modal-overlay.active { display: flex; }
+
+        .modal-box {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: var(--radius); padding: 28px;
+            max-width: 400px; width: 90%;
+            animation: modalPop 0.3s ease;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes modalPop {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .modal-box h3 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 18px; margin-bottom: 10px;
+        }
+
+        .modal-box p {
+            color: var(--fg-muted); font-size: 14px;
+            margin-bottom: 24px; line-height: 1.5;
+        }
+
+        .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+        @media (max-width: 600px) {
+            .form-row { grid-template-columns: 1fr; }
+            .domi-right {
+                flex-direction: row; align-items: center;
+                justify-content: space-between; width: 100%;
+            }
+            .domi-details { flex-direction: column; gap: 2px; }
+            header { flex-direction: column; align-items: flex-start; }
+            .logo-text h1 { font-size: 20px; }
+            .domi-drag-handle { min-width: 30px; width: 30px; font-size: 12px; }
+            .domi-actions button { width: 36px; height: 36px; font-size: 14px; }
+        }
+
+        .stat-value.bump { animation: bumpVal 0.4s ease; }
+
+        @keyframes bumpVal {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+            100% { transform: scale(1); }
+        }
+
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none; margin: 0;
+        }
+        input[type=number] { -moz-appearance: textfield; }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+
+
+
+<div class="bg-scene">
+    <div class="bg-blob"></div>
+    <div class="bg-blob"></div>
+    <div class="bg-blob"></div>
+</div>
+<div class="bg-grid"></div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<div class="modal-overlay" id="modalOverlay">
+    <div class="modal-box">
+        <h3 id="modalTitle">Confirmar accion</h3>
+        <p id="modalMsg">Estas seguro?</p>
+        <div class="modal-actions">
+            <button class="btn btn-ghost" id="modalCancelBtn">Cancelar</button>
+            <button class="btn btn-danger" id="modalConfirmBtn">Eliminar</button>
+        </div>
+    </div>
+</div>
+
+<div class="app-container">
+
+    <header>
+        <div class="logo">
+            <img src="https://z-cdn-media.chatglm.cn/files/3be644da-9058-4571-b405-712d7570f40d.jpg?auth_key=1876700105-2b734a700fed488bad5869e287d5a3de-0-018048f1f55627f11f79286162ccdf8d" alt="CreativosART Logo" class="logo-img">
+            <div class="logo-text">
+                <h1>Creativos<span class="art">ART</span><span class="entregas">Entregas</span></h1>
+            </div>
+        </div>
+        <div class="header-actions">
+            <button class="btn btn-ghost" id="btnExport">
+                <i class="fa-solid fa-download"></i> Exportar
+            </button>
+            <button class="btn btn-ghost" id="btnClearAll">
+                <i class="fa-solid fa-trash-can"></i> Limpiar
+            </button>
+        </div>
+    </header>
+
+    <section class="stats-grid" aria-label="Resumen del dia">
+        <div class="stat-card">
+            <div class="stat-icon"><i class="fa-solid fa-money-bill-wave"></i></div>
+            <div class="stat-label">Total cobrado</div>
+            <div class="stat-value" id="statTotal">$0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon"><i class="fa-solid fa-clock"></i></div>
+            <div class="stat-label">Pendientes</div>
+            <div class="stat-value" id="statPending">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon"><i class="fa-solid fa-circle-check"></i></div>
+            <div class="stat-label">Entregados</div>
+            <div class="stat-value" id="statDelivered">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon"><i class="fa-solid fa-xmark"></i></div>
+            <div class="stat-label">Cancelados</div>
+            <div class="stat-value" id="statCancelled">0</div>
+        </div>
+    </section>
+
+    <main class="main-grid">
+
+        <aside class="form-panel" id="formPanel">
+            <div class="form-title">
+                <i class="fa-solid fa-plus-circle"></i>
+                <span id="formTitleText">Nuevo Domicilio</span>
+            </div>
+            <form id="domiForm" autocomplete="off">
+                <input type="hidden" id="editId" value="">
+                <div class="form-group">
+                    <label for="nombre">Nombre del cliente</label>
+                    <input type="text" id="nombre" placeholder="Ej: Carlos Perez" required="">
+                </div>
+                <div class="form-group">
+                    <label for="celular">Celular</label>
+                    <input type="tel" id="celular" placeholder="Ej: 300 123 4567" required="">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="barrio">Barrio</label>
+                        <input type="text" id="barrio" placeholder="Ej: Centro" required="">
+                    </div>
+                    <div class="form-group">
+                        <label for="cobro">Cuanto cobrar ($)</label>
+                        <input type="number" id="cobro" placeholder="0" min="0" step="100" required="">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="direccion">Direccion</label>
+                    <input type="text" id="direccion" placeholder="Ej: Cra 5 #12-34 Apto 301" required="">
+                </div>
+                <div class="form-group">
+                    <label for="notas">Notas adicionales (opcional)</label>
+                    <textarea id="notas" placeholder="Ej: Puerta azul, segundo piso, llamar al llegar..."></textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-ghost" id="btnCancel" style="display:none;">
+                        <i class="fa-solid fa-xmark"></i> Cancelar
+                    </button>
+                    <button type="submit" class="btn btn-primary" id="btnSubmit">
+                        <i class="fa-solid fa-plus"></i> <span id="btnSubmitText">Registrar</span>
+                    </button>
+                </div>
+            </form>
+        </aside>
+
+        <section class="list-panel">
+            <div class="list-header">
+                <div class="list-header-left">
+                    <h2>
+                        Domicilios <span class="count-badge" id="countBadge">0</span>
+                    </h2>
+                    <span class="list-hint">
+                        <i class="fa-solid fa-grip-vertical"></i> Arrastra para organizar ruta
+                    </span>
+                </div>
+                <div class="list-filters" id="filterContainer">
+                    <button class="filter-btn active" data-filter="todos">Todos</button>
+                    <button class="filter-btn" data-filter="pendiente">Pendientes</button>
+                    <button class="filter-btn" data-filter="entregado">Entregados</button>
+                    <button class="filter-btn" data-filter="cancelado">Cancelados</button>
+                </div>
+            </div>
+            <div class="search-bar">
+                <div class="search-input-wrap">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="searchInput" placeholder="Buscar por nombre, barrio o direccion...">
+                </div>
+            </div>
+            <div class="domicilios-list" id="domiList" role="list"></div>
+        </section>
+
+    </main>
+</div>
+
+<script>
+    var domicilios = JSON.parse(localStorage.getItem("domicontrol_data")) || [];
+    var currentFilter = "todos";
+    var modalCallback = null;
+    var dragSrcIndex = null;
+    var isDragging = false;
+    var longPressTimer = null;
+
+    var form = document.getElementById("domiForm");
+    var editIdField = document.getElementById("editId");
+    var nombreInput = document.getElementById("nombre");
+    var celularInput = document.getElementById("celular");
+    var barrioInput = document.getElementById("barrio");
+    var cobroInput = document.getElementById("cobro");
+    var direccionInput = document.getElementById("direccion");
+    var notasInput = document.getElementById("notas");
+    var btnSubmit = document.getElementById("btnSubmit");
+    var btnSubmitText = document.getElementById("btnSubmitText");
+    var btnCancel = document.getElementById("btnCancel");
+    var formTitleText = document.getElementById("formTitleText");
+    var domiList = document.getElementById("domiList");
+    var searchInput = document.getElementById("searchInput");
+    var countBadge = document.getElementById("countBadge");
+
+    function saveData() {
+        localStorage.setItem("domicontrol_data", JSON.stringify(domicilios));
+    }
+
+    function genId() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+
+    function todayStr() {
+        return new Date().toISOString().slice(0, 10);
+    }
+
+    function formatTime(isoStr) {
+        return new Date(isoStr).toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function formatMoney(val) {
+        return "$" + Number(val).toLocaleString("es-CO");
+    }
+
+    function escHtml(str) {
+        var div = document.createElement("div");
+        div.textContent = str || "";
+        return div.innerHTML;
+    }
+
+    function getMapsUrl(barrio, direccion) {
+        return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(barrio + " " + direccion);
+    }
+
+    function showToast(message, type) {
+        type = type || "success";
+        var container = document.getElementById("toastContainer");
+        var icons = { success: "fa-circle-check", error: "fa-circle-xmark", info: "fa-circle-info" };
+        var toast = document.createElement("div");
+        toast.className = "toast " + type;
+        toast.innerHTML = "<i class=\"fa-solid " + (icons[type] || icons.info) + "\"></i><span>" + message + "</span>";
+        container.appendChild(toast);
+        setTimeout(function () {
+            toast.classList.add("out");
+            setTimeout(function () { toast.remove(); }, 300);
+        }, 3000);
+    }
+
+    function openModal(title, msg, confirmText, callback) {
+        document.getElementById("modalTitle").textContent = title;
+        document.getElementById("modalMsg").textContent = msg;
+        document.getElementById("modalConfirmBtn").textContent = confirmText;
+        document.getElementById("modalOverlay").classList.add("active");
+        modalCallback = callback;
+    }
+
+    function closeModal() {
+        document.getElementById("modalOverlay").classList.remove("active");
+        modalCallback = null;
+    }
+
+    document.getElementById("modalOverlay").addEventListener("click", function (e) {
+        if (e.target === e.currentTarget) closeModal();
+    });
+
+    document.getElementById("modalCancelBtn").addEventListener("click", closeModal);
+
+    document.getElementById("modalConfirmBtn").addEventListener("click", function () {
+        var cb = modalCallback;
+        closeModal();
+        if (cb) cb();
+    });
+
+    function updateStats() {
+        var today = todayStr();
+        var todayItems = domicilios.filter(function (d) { return d.fecha === today; });
+        var pendientes = todayItems.filter(function (d) { return d.estado === "pendiente"; });
+        var entregados = todayItems.filter(function (d) { return d.estado === "entregado"; });
+        var cancelados = todayItems.filter(function (d) { return d.estado === "cancelado"; });
+        var totalCobrado = entregados.reduce(function (sum, d) { return sum + Number(d.cobro || 0); }, 0);
+
+        animateStat("statTotal", formatMoney(totalCobrado));
+        animateStat("statPending", String(pendientes.length));
+        animateStat("statDelivered", String(entregados.length));
+        animateStat("statCancelled", String(cancelados.length));
+    }
+
+    function animateStat(id, newVal) {
+        var el = document.getElementById(id);
+        if (el.textContent !== newVal) {
+            el.textContent = newVal;
+            el.classList.remove("bump");
+            void el.offsetWidth;
+            el.classList.add("bump");
+        }
+    }
+
+    document.getElementById("filterContainer").addEventListener("click", function (e) {
+        var btn = e.target.closest(".filter-btn");
+        if (!btn) return;
+        currentFilter = btn.dataset.filter;
+        document.querySelectorAll(".filter-btn").forEach(function (b) { b.classList.remove("active"); });
+        btn.classList.add("active");
+        renderList();
+    });
+
+    searchInput.addEventListener("input", renderList);
+    document.getElementById("btnExport").addEventListener("click", exportData);
+    document.getElementById("btnClearAll").addEventListener("click", confirmClearAll);
+    btnCancel.addEventListener("click", cancelEdit);
+
+    function renderList() {
+        var query = searchInput.value.toLowerCase().trim();
+        var items = domicilios.slice();
+
+        if (currentFilter !== "todos") {
+            items = items.filter(function (d) { return d.estado === currentFilter; });
+        }
+
+        if (query) {
+            items = items.filter(function (d) {
+                return d.nombre.toLowerCase().indexOf(query) !== -1 ||
+                    d.barrio.toLowerCase().indexOf(query) !== -1 ||
+                    d.direccion.toLowerCase().indexOf(query) !== -1 ||
+                    d.celular.indexOf(query) !== -1;
+            });
+        }
+
+        countBadge.textContent = items.length;
+
+        if (items.length === 0) {
+            domiList.innerHTML =
+                "<div class=\"empty-state\">" +
+                "<i class=\"fa-solid fa-box-open\"></i>" +
+                "<h3>" + (query ? "Sin resultados" : "No hay domicilios") + "</h3>" +
+                "<p>" + (query ? "Intenta con otro termino de busqueda" : "Registra tu primer domicilio con el formulario") + "</p>" +
+                "</div>";
+            return;
+        }
+
+        var html = "";
+        for (var i = 0; i < items.length; i++) {
+            var d = items[i];
+            var realIndex = domicilios.indexOf(d);
+            var mapsUrl = getMapsUrl(d.barrio, d.direccion);
+            var phoneClean = d.celular.replace(/\s/g, "");
+
+            html += "<div class=\"domi-item\" data-id=\"" + d.id + "\" data-real-index=\"" + realIndex + "\">";
+            html += "<div class=\"domi-drag-handle\" title=\"Arrastra para reordenar\"><i class=\"fa-solid fa-grip-vertical\"></i></div>";
+            html += "<div class=\"domi-status-dot " + d.estado + "\"></div>";
+            html += "<div class=\"domi-info\">";
+            html += "<div class=\"domi-name\">" + escHtml(d.nombre) + "<span class=\"status-tag " + d.estado + "\">" + d.estado + "</span></div>";
+            html += "<div class=\"domi-details\">";
+            html += "<span><i class=\"fa-solid fa-phone\"></i><a href=\"tel:" + phoneClean + "\" class=\"link-phone\" title=\"Llamar\">" + escHtml(d.celular) + "</a></span>";
+            html += "<span><i class=\"fa-solid fa-location-dot\"></i> " + escHtml(d.barrio) + "</span>";
+            html += "<span><i class=\"fa-solid fa-road\"></i><a href=\"" + mapsUrl + "\" target=\"_blank\" rel=\"noopener\" class=\"link-maps\" title=\"Ver en Google Maps\">" + escHtml(d.direccion) + "</a></span>";
+            html += "</div>";
+            if (d.notas) {
+                html += "<div class=\"domi-notes\"><i class=\"fa-solid fa-note-sticky\" style=\"margin-right:5px;opacity:0.6;\"></i>" + escHtml(d.notas) + "</div>";
+            }
+            html += "</div>";
+            html += "<div class=\"domi-right\">";
+            html += "<div class=\"domi-price\">" + formatMoney(d.cobro) + "</div>";
+            html += "<div class=\"domi-time\">" + formatTime(d.creado) + "</div>";
+            html += "<div class=\"domi-actions\">";
+
+            if (d.estado === "pendiente") {
+                html += "<button data-action=\"status\" data-status=\"entregado\" data-id=\"" + d.id + "\" title=\"Marcar entregado\"><i class=\"fa-solid fa-check\"></i></button>";
+                html += "<button data-action=\"status\" data-status=\"cancelado\" data-id=\"" + d.id + "\" title=\"Cancelar\"><i class=\"fa-solid fa-ban\"></i></button>";
+            } else {
+                html += "<button data-action=\"status\" data-status=\"pendiente\" data-id=\"" + d.id + "\" title=\"Devolver a pendiente\"><i class=\"fa-solid fa-rotate-left\"></i></button>";
+            }
+
+            html += "<button data-action=\"edit\" data-id=\"" + d.id + "\" title=\"Editar\"><i class=\"fa-solid fa-pen\"></i></button>";
+            html += "<button class=\"act-del\" data-action=\"delete\" data-id=\"" + d.id + "\" title=\"Eliminar\"><i class=\"fa-solid fa-trash\"></i></button>";
+            html += "</div></div></div>";
+        }
+
+        domiList.innerHTML = html;
+        initDragHandles();
+    }
+
+    // ===== Event delegation para todos los botones de accion =====
+    domiList.addEventListener("click", function (e) {
+        if (isDragging) return;
+
+        var btn = e.target.closest("button[data-action]");
+        if (!btn) return;
+
+        e.stopPropagation();
+
+        var action = btn.dataset.action;
+        var id = btn.dataset.id;
+
+        if (action === "delete") {
+            confirmDelete(id);
+        } else if (action === "edit") {
+            editDomicilio(id);
+        } else if (action === "status") {
+            changeStatus(id, btn.dataset.status);
+        }
+    });
+
+    // ===== DRAG & DROP =====
+    function initDragHandles() {
+        var handles = domiList.querySelectorAll(".domi-drag-handle");
+        for (var i = 0; i < handles.length; i++) {
+            (function (handle) {
+                var item = handle.closest(".domi-item");
+
+                handle.addEventListener("mousedown", function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    startDrag(item);
+                });
+
+                handle.addEventListener("touchstart", function (e) {
+                    e.stopPropagation();
+                    longPressTimer = setTimeout(function () {
+                        startDrag(item);
+                        if (navigator.vibrate) navigator.vibrate(30);
+                    }, 200);
+                }, { passive: false });
+
+                handle.addEventListener("touchend", function (e) {
+                    e.stopPropagation();
+                    clearTimeout(longPressTimer);
+                });
+
+                handle.addEventListener("touchmove", function () {
+                    clearTimeout(longPressTimer);
+                });
+            })(handles[i]);
+        }
+    }
+
+    function startDrag(dragItem) {
+        if (isDragging) return;
+        isDragging = true;
+        dragSrcIndex = parseInt(dragItem.dataset.realIndex);
+        dragItem.classList.add("dragging");
+
+        document.addEventListener("mousemove", onDragMove);
+        document.addEventListener("mouseup", onDragEnd);
+        document.addEventListener("touchmove", onDragMove, { passive: false });
+        document.addEventListener("touchend", onDragEnd);
+    }
+
+    function onDragMove(e) {
+        if (!isDragging) return;
+        e.preventDefault();
+
+        var touch = e.touches ? e.touches[0] : e;
+        var allItems = domiList.querySelectorAll(".domi-item");
+
+        for (var i = 0; i < allItems.length; i++) {
+            allItems[i].classList.remove("drag-over-top", "drag-over-bottom");
+        }
+
+        var targetItem = null;
+        for (var j = 0; j < allItems.length; j++) {
+            if (allItems[j].classList.contains("dragging")) continue;
+            var rect = allItems[j].getBoundingClientRect();
+            if (touch.clientY >= rect.top && touch.clientY <= rect.bottom) {
+                targetItem = allItems[j];
+            }
+        }
+
+        if (targetItem) {
+            var tRect = targetItem.getBoundingClientRect();
+            if (touch.clientY < tRect.top + tRect.height / 2) {
+                targetItem.classList.add("drag-over-top");
+            } else {
+                targetItem.classList.add("drag-over-bottom");
+            }
+        }
+    }
+
+    function onDragEnd(e) {
+        if (!isDragging) return;
+
+        var touch = e.changedTouches ? e.changedTouches[0] : e;
+        var allItems = domiList.querySelectorAll(".domi-item");
+
+        for (var i = 0; i < allItems.length; i++) {
+            allItems[i].classList.remove("dragging", "drag-over-top", "drag-over-bottom");
+        }
+
+        var targetItem = null;
+        var position = "before";
+
+        for (var j = 0; j < allItems.length; j++) {
+            var rect = allItems[j].getBoundingClientRect();
+            if (touch.clientY >= rect.top && touch.clientY <= rect.bottom) {
+                targetItem = allItems[j];
+                position = touch.clientY < rect.top + rect.height / 2 ? "before" : "after";
+            }
+        }
+
+        if (targetItem) {
+            var targetRealIndex = parseInt(targetItem.dataset.realIndex);
+            reorderDomicilios(dragSrcIndex, targetRealIndex, position);
+        }
+
+        document.removeEventListener("mousemove", onDragMove);
+        document.removeEventListener("mouseup", onDragEnd);
+        document.removeEventListener("touchmove", onDragMove);
+        document.removeEventListener("touchend", onDragEnd);
+
+        setTimeout(function () {
+            isDragging = false;
+            dragSrcIndex = null;
+        }, 80);
+    }
+
+    function reorderDomicilios(fromIndex, toIndex, position) {
+        if (fromIndex === toIndex) return;
+        if (fromIndex < 0 || fromIndex >= domicilios.length) return;
+        if (toIndex < 0 || toIndex >= domicilios.length) return;
+
+        var moved = domicilios.splice(fromIndex, 1)[0];
+        var newIndex = toIndex;
+
+        if (fromIndex < toIndex) {
+            newIndex--;
+            if (position === "after") newIndex++;
+        } else {
+            if (position === "after") newIndex++;
+        }
+
+        newIndex = Math.max(0, Math.min(domicilios.length, newIndex));
+        domicilios.splice(newIndex, 0, moved);
+
+        saveData();
+        renderList();
+        showToast("Ruta reorganizada", "info");
+    }
+
+    // ===== Acciones =====
+    function changeStatus(id, newStatus) {
+        var idx = domicilios.findIndex(function (d) { return d.id === id; });
+        if (idx === -1) return;
+        domicilios[idx].estado = newStatus;
+        saveData();
+        updateStats();
+        renderList();
+        var labels = { entregado: "Entregado", cancelado: "Cancelado", pendiente: "Pendiente" };
+        showToast("Domicilio marcado como " + labels[newStatus], newStatus === "entregado" ? "success" : "info");
+    }
+
+    function editDomicilio(id) {
+        var d = domicilios.find(function (item) { return item.id === id; });
+        if (!d) return;
+        editIdField.value = id;
+        nombreInput.value = d.nombre;
+        celularInput.value = d.celular;
+        barrioInput.value = d.barrio;
+        cobroInput.value = d.cobro;
+        direccionInput.value = d.direccion;
+        notasInput.value = d.notas || "";
+        formTitleText.textContent = "Editar Domicilio";
+        btnSubmitText.textContent = "Actualizar";
+        btnCancel.style.display = "";
+        btnSubmit.querySelector("i").className = "fa-solid fa-pen";
+        document.getElementById("formPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+        nombreInput.focus();
+    }
+
+    function cancelEdit() {
+        form.reset();
+        editIdField.value = "";
+        formTitleText.textContent = "Nuevo Domicilio";
+        btnSubmitText.textContent = "Registrar";
+        btnCancel.style.display = "none";
+        btnSubmit.querySelector("i").className = "fa-solid fa-plus";
+    }
+
+    function confirmDelete(id) {
+        var d = domicilios.find(function (item) { return item.id === id; });
+        if (!d) return;
+        openModal(
+            "Eliminar domicilio",
+            "Vas a eliminar el domicilio de \"" + d.nombre + "\". Esta accion no se puede deshacer.",
+            "Eliminar",
+            function () {
+                domicilios = domicilios.filter(function (item) { return item.id !== id; });
+                saveData();
+                updateStats();
+                renderList();
+                showToast("Domicilio eliminado", "error");
+                if (editIdField.value === id) cancelEdit();
+            }
+        );
+    }
+
+    function confirmClearAll() {
+        if (domicilios.length === 0) {
+            showToast("No hay domicilios para eliminar", "info");
+            return;
+        }
+        openModal(
+            "Limpiar todos los domicilios",
+            "Vas a eliminar " + domicilios.length + " domicilio(s). Esta accion no se puede deshacer.",
+            "Limpiar todo",
+            function () {
+                domicilios = [];
+                saveData();
+                updateStats();
+                renderList();
+                cancelEdit();
+                showToast("Todos los domicilios fueron eliminados", "error");
+            }
+        );
+    }
+
+    function exportData() {
+        if (domicilios.length === 0) {
+            showToast("No hay datos para exportar", "info");
+            return;
+        }
+        var today = todayStr();
+        var todayItems = domicilios.filter(function (d) { return d.fecha === today; });
+        var entregados = todayItems.filter(function (d) { return d.estado === "entregado"; });
+        var totalCobrado = entregados.reduce(function (s, d) { return s + Number(d.cobro || 0); }, 0);
+        var pendCount = todayItems.filter(function (d) { return d.estado === "pendiente"; }).length;
+        var cancCount = todayItems.filter(function (d) { return d.estado === "cancelado"; }).length;
+
+        var text = "=== CREATIVOSART ENTREGAS - REPORTE " + today + " ===\n\n";
+        text += "Total domicilios del dia: " + todayItems.length + "\n";
+        text += "Entregados: " + entregados.length + "\n";
+        text += "Pendientes: " + pendCount + "\n";
+        text += "Cancelados: " + cancCount + "\n";
+        text += "Total cobrado (entregados): " + formatMoney(totalCobrado) + "\n";
+        text += "\n--- RUTA (orden de entrega) ---\n\n";
+
+        for (var i = 0; i < domicilios.length; i++) {
+            var d = domicilios[i];
+            text += (i + 1) + ". " + d.nombre + " [" + d.estado.toUpperCase() + "]\n";
+            text += "   Celular: " + d.celular + "\n";
+            text += "   Barrio: " + d.barrio + "\n";
+            text += "   Direccion: " + d.direccion + "\n";
+            text += "   Cobro: " + formatMoney(d.cobro) + "\n";
+            if (d.notas) text += "   Notas: " + d.notas + "\n";
+            text += "   Maps: " + getMapsUrl(d.barrio, d.direccion) + "\n\n";
+        }
+
+        var blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "creativosart_entregas_" + today + ".txt";
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("Reporte exportado correctamente", "success");
+    }
+
+    form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var editId = editIdField.value;
+        var data = {
+            nombre: nombreInput.value.trim(),
+            celular: celularInput.value.trim(),
+            barrio: barrioInput.value.trim(),
+            cobro: Number(cobroInput.value) || 0,
+            direccion: direccionInput.value.trim(),
+            notas: notasInput.value.trim()
+        };
+
+        if (!data.nombre || !data.celular || !data.barrio || !data.direccion) {
+            showToast("Completa todos los campos obligatorios", "error");
+            return;
+        }
+
+        if (editId) {
+            var idx = domicilios.findIndex(function (d) { return d.id === editId; });
+            if (idx !== -1) {
+                domicilios[idx] = Object.assign({}, domicilios[idx], data);
+                showToast("Domicilio actualizado", "success");
+            }
+            cancelEdit();
+        } else {
+            domicilios.push({
+                id: genId(),
+                nombre: data.nombre,
+                celular: data.celular,
+                barrio: data.barrio,
+                cobro: data.cobro,
+                direccion: data.direccion,
+                notas: data.notas,
+                estado: "pendiente",
+                fecha: todayStr(),
+                creado: new Date().toISOString()
+            });
+            showToast("Domicilio registrado", "success");
+            form.reset();
+        }
+
+        saveData();
+        updateStats();
+        renderList();
+    });
+
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") {
+            closeModal();
+            if (editIdField.value) cancelEdit();
+        }
+    });
+
+    updateStats();
+    renderList();
+</script>
+
+
+			
+		
+</body></html>
